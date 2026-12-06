@@ -7,7 +7,9 @@ metres, and a five-class semantic mask — perfectly registered at 2048 × 2048 
 the five tasks on that data, from one command or one Python call.
 
 [![arXiv](https://img.shields.io/badge/arXiv-2604.21801-b31b1b.svg)](https://arxiv.org/abs/2604.21801)
-[![Dataset](https://img.shields.io/badge/dataset-Hugging%20Face-ffd21e.svg)](https://huggingface.co/datasets/safouaneelg/SyMTRS)
+[![Dataset](https://img.shields.io/badge/dataset-SyMTRS--v2-ffd21e.svg)](https://huggingface.co/datasets/safouaneelg/SyMTRS-v2)
+[![Models](https://img.shields.io/badge/models-SyMTRS--v2-ffd21e.svg)](https://huggingface.co/safouaneelg/SyMTRS-v2-models)
+[![Project page](https://img.shields.io/badge/project-page-1f6feb.svg)](https://safouaneelg.github.io/SyMTRS/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 ![The same scene as RGB, night, shadow-free, metric depth and semantics](docs/assets/media/hero.gif)
@@ -24,7 +26,7 @@ Reproducibility guide for the `SyMTRS` workspace. The dataset is 20,000 frames
 against `symtrs make-dummy`, so an install can be checked without it.
 
 You first need the dataset from our huggingface repo
-`https://huggingface.co/datasets/safouaneelg/SyMTRS`. The release is organised by task, so
+`https://huggingface.co/datasets/safouaneelg/SyMTRS-v2`. The release is organised by task, so
 you can pull only the groups your work needs instead of the whole 767 GB:
 
 ```sh
@@ -42,14 +44,17 @@ symtrs get --models midas_dpt_hybrid@1024 --models-dir runs/ --yes
 symtrs get --verify --data-root /data/SyMTRS
 ```
 
-The release is split across several Hugging Face projects — metadata, the image store, one
-project per task vertical and one per model vertical — and the launcher copies the files you
-select at the paths the release publishes, without reshaping the dataset. `docs/hub.md`
-documents the repository map and the manifest. While the split release is still rolling out,
-`git clone` remains the fallback:
+The release is split across several Hugging Face projects — the catalog and `metadata/`,
+one table project per task, four image-store shards, and one model project — and the
+launcher copies the files you select at the paths the release publishes, without reshaping
+the dataset. `docs/hub.md` documents the repository map and the manifest. The images are
+still one logical tree (`views/<split>/loc<NNN>/`); downloading the four shards into one
+root reproduces it:
 
 ```sh
-git clone https://huggingface.co/datasets/safouaneelg/SyMTRS
+hf download safouaneelg/SyMTRS-v2 --repo-type dataset --local-dir SyMTRS-v2
+hf download safouaneelg/SyMTRS-v2-views-train-a --repo-type dataset --local-dir SyMTRS-v2
+# … the remaining task and views repositories, see docs/hub.md
 ```
 
 ## Five tasks, one capture
@@ -216,6 +221,29 @@ of this you are currently on. Practically: one environment for MiDaS Swin-V2 + B
 
 ## Dataset layout
 
+The published **SyMTRS-v2** release is the task-first tree from the paper:
+
+```text
+SyMTRS-v2/
+├── metadata/            views.parquet, camera.json, classes.json, legacy_paths.parquet
+├── tasks/<task>/<split>/<configuration>.parquet
+└── views/<split>/loc<NNN>/        the only copy of every image
+```
+
+`views/<split>/loc<NNN>/` holds all 14 renditions of one view; the files share the name
+from `loc` onwards. The 14 files are day RGB at 2048/1024/512/256, night and shadow-free
+RGB at 2048, semantic masks at 2048/1024/512/256, and depth at 2048/1024/512/256. Masks
+store `class_id × 63` as 8-bit grey; depth EXR is one float32 channel in centimetres.
+
+The release is split across several Hugging Face projects — the catalog and `metadata/`,
+one table project per task, four image-store shards, and the model project. `docs/hub.md`
+has the repository map. The four shards are disjoint location ranges; downloading them
+into one root reproduces the tree above. The task tables are Parquet in this release; each
+row lists the `input` and `target` paths into `views/`.
+
+The loaders also accept the older flat capture layout, which is what `make-dummy` writes
+and what a local capture export produces:
+
 ```text
 /path/to/SyMTRS/
 ├── train/
@@ -240,21 +268,23 @@ its own validation scenes.
 `rgb_night` has no `_lr` copy: the downsampled folders exist only for the day imagery,
 which is what makes domain adaptation a native-resolution (2048) task.
 
-Files are matched across folders by **filename stem** — `rgb_day/RS.100200.png` pairs with
-`depth/RS.100200.exr` and `semantic/RS.100200.png`. A stem missing from any folder the
-task needs is reported by name, not skipped silently.
+Files are matched across families by their **view key** — the part of the name from `loc`
+onwards. In the view layout `rgb_day_2048_loc<NNN>_….png` pairs with
+`depth_day_2048_loc<NNN>_….exr` and `seg_day_2048_loc<NNN>_….png`; in the flat layout the
+`modality_condition_resolution_` prefix is stripped first. A view missing from any family
+the task needs is reported by name, not skipped silently.
 
 ### Resolution is a task axis, not super-resolution
 
 This is the one thing to get right about the benchmark. `--resolution` selects **which
-folders a run reads**, and both the input and the ground truth come from the same level:
+level a run reads**, and both the input and the ground truth come from the same level:
 
-| `--resolution` | Folder suffix | Actual pixel size |
-| --- | --- | --- |
-| `2048` | *(none)* | 2048 |
-| `1024` | `_lr/x2` | 1024 |
-| `512` | `_lr/x4` | 512 |
-| `256` | `_lr/x8` | 256 |
+| `--resolution` | Flat folder | View filename | Actual pixel size |
+| --- | --- | --- | --- |
+| `2048` | *(none)* | `*_2048_*` | 2048 |
+| `1024` | `_lr/x2` | `*_1024_*` | 1024 |
+| `512` | `_lr/x4` | `*_512_*` | 512 |
+| `256` | `_lr/x8` | `*_256_*` | 256 |
 
 So `--resolution 1024` trains a MiDaS at 1024px and scores it against the 1024px depth
 map. Nothing upsamples anything, and there is no high-resolution target involved. The task
@@ -269,32 +299,25 @@ tasks read the same folders and would otherwise be easy to confuse:
 
 | Task | input read | target scored against |
 | --- | --- | --- |
-| depth / segmentation at `resolution: 1024` | `rgb_day_lr/x2` | `depth_lr/x2` (also 1024) |
-| super-resolution at `resolution: 1024` | `rgb_day_lr/x2` | `rgb_day` (2048) |
+| depth / segmentation at `resolution: 1024` | `rgb_day_lr/x2` · `rgb_day_1024_*` | `depth_lr/x2` · `depth_day_1024_*` (also 1024) |
+| super-resolution at `resolution: 1024` | `rgb_day_lr/x2` · `rgb_day_1024_*` | `rgb_day` (2048) |
 
 If a folder for the requested resolution is absent, it is an error rather than a fallback
 to a coarser level, because a silent fallback would change what the reported number means.
 
-The loaders also support a view-organized dataset tree:
-
-```text
-/path/to/SyMTRS/
-├── views/
-│   ├── train/loc<NNN>/<rgb, depth and seg files for each view>
-│   ├── val/loc<NNN>/...
-│   └── test/loc<NNN>/...
-├── tasks/
-└── metadata/
-```
-
 Pass the dataset root itself to `--data-root`; the loaders select the requested modality
-and resolution by filename. For example:
+and resolution by filename in the view layout, or by folder in the flat layout. For
+example:
 
 ```bash
-symtrs doctor --data-root /path/to/SyMTRS
+symtrs doctor --data-root /path/to/SyMTRS-v2
 symtrs train --task segmentation --model unet_small --resolution 256 \
-  --data-root /path/to/SyMTRS
+  --data-root /path/to/SyMTRS-v2
 ```
+
+Wherever this README names a flat folder (`rgb_day_lr/x4`, `depth_lr/x2`), the
+view-organized release selects the same level by the filename resolution
+(`rgb_day_512_*`, `depth_day_1024_*`); the resolution semantics are identical.
 
 ## Quickstart
 
