@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wiki SyMTRS — download, API and reproduction</title>
+    <meta
+      name="description"
+      content="How to download SyMTRS-v2, load it from Python, reproduce the paper's training and evaluation, and use the released checkpoints."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Wiki SyMTRS — download, API and reproduction" />
+    <meta property="og:image" content="./assets/media/hero-still.jpg" />
+    <link rel="stylesheet" href="./assets/styles.css" />
+    <style>
+      .wiki-header {
+        position: sticky;
+        top: 0;
+        z-index: 60;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 12px max(20px, calc((100vw - var(--max)) / 2 + 24px));
+        background: rgba(255, 255, 255, 0.94);
+        border-bottom: 1px solid var(--line);
+        backdrop-filter: blur(18px) saturate(140%);
+      }
+      .wiki-links { display: flex; flex-wrap: wrap; gap: 2px; margin-left: 8px; }
+      .wiki-links a {
+        padding: 8px 10px; border-radius: 8px; color: var(--muted);
+        font-size: 0.8rem; font-weight: 600;
+      }
+      .wiki-links a:hover { color: var(--text); background: rgba(13, 21, 32, 0.05); }
+      .wiki-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+      .wiki-main { padding-top: 20px; }
+      .wiki-main .section { padding: 56px 24px; }
+      .wiki-main .section-head { margin-bottom: 28px; }
+      .wiki-main h1 {
+        font-size: clamp(2.2rem, 5vw, 3.8rem); line-height: 1.03;
+        letter-spacing: -0.04em; margin: 16px 0 18px;
+      }
+      .wiki-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px;
+      }
+      .wiki-card { padding: 24px; }
+      .wiki-card h3 { margin: 0 0 10px; font-size: 1.05rem; }
+      .wiki-card p, .wiki-card li { color: var(--muted); font-size: 0.92rem; line-height: 1.7; }
+      .wiki-card ul { margin: 8px 0 0; padding-left: 20px; }
+      .wiki-callout {
+        border-left: 3px solid var(--accent); background: var(--accent-soft);
+        padding: 14px 16px; border-radius: 0 10px 10px 0; color: var(--muted);
+        font-size: 0.9rem; line-height: 1.65; margin: 16px 0;
+      }
+      pre {
+        background: #0e1624; color: #e6edf6; border-radius: 14px; padding: 18px;
+        overflow: auto; font-family: var(--mono); font-size: 0.82rem; line-height: 1.65;
+      }
+      code { font-family: var(--mono); font-size: 0.86em; }
+      :not(pre) > code { background: rgba(13, 21, 32, 0.07); padding: 2px 6px; border-radius: 6px; }
+      .wiki-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+      .wiki-table th, .wiki-table td {
+        text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      .wiki-table th {
+        color: var(--muted-2); font-family: var(--mono); font-size: 0.68rem;
+        letter-spacing: 0.14em; text-transform: uppercase;
+      }
+      .wiki-table code { white-space: nowrap; }
+      .wiki-toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+      @media (max-width: 900px) {
+        .wiki-links { display: none; }
+        .wiki-actions .btn:not(.btn-primary) { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="wiki-header">
+      <a class="brand" href="./index.html" aria-label="SyMTRS home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">SyMTRS</span>
+      </a>
+      <nav class="wiki-links" aria-label="Wiki sections">
+        <a href="#download">Download</a>
+        <a href="#layout">Layout</a>
+        <a href="#install">Install</a>
+        <a href="#api">Python API</a>
+        <a href="#train">Train</a>
+        <a href="#models">Models</a>
+        <a href="#repos">Repositories</a>
+      </nav>
+      <div class="wiki-actions">
+        <a class="btn btn-small btn-ghost" href="./index.html">Main page</a>
+        <a class="btn btn-small btn-primary" href="https://huggingface.co/datasets/safouaneelg/SyMTRS-v2" target="_blank" rel="noopener noreferrer">Dataset</a>
+      </div>
+    </header>
+
+    <main class="wiki-main">
+      <section class="section" id="top">
+        <span class="eyebrow">Wiki SyMTRS</span>
+        <h1>Download, load, train, reproduce.</h1>
+        <p class="hero-lede" style="max-width: 820px">
+          SyMTRS-v2 is one Unreal Engine 5 aerial capture rendered five ways:
+          20,000 views, 280,000 images, 822 GB of imagery, and 78
+          validation-selected checkpoints. This page is the practical guide: how to
+          download it, read it from Python, reproduce a training run, and score the
+          released models.
+        </p>
+        <div class="wiki-toc">
+          <a class="btn btn-primary" href="#download">Get the data</a>
+          <a class="btn btn-ghost" href="#api">Python API</a>
+          <a class="btn btn-ghost" href="#train">Reproduce a run</a>
+          <a class="btn btn-ghost" href="https://huggingface.co/safouaneelg/SyMTRS-v2-models" target="_blank" rel="noopener noreferrer">Models</a>
+          <a class="btn btn-ghost" href="https://arxiv.org/abs/2604.21801" target="_blank" rel="noopener noreferrer">Paper</a>
+        </div>
+      </section>
+
+      <section class="section" id="download">
+        <div class="section-head">
+          <span class="eyebrow">01 · Download</span>
+          <h2>Get the dataset</h2>
+          <p>
+            The release is split across ten dataset repositories: the catalog and
+            <code>metadata/</code>, one table repository per task, and four disjoint
+            image-store shards. Download them into one directory; the union is the
+            <code>views/</code> tree the loaders expect. The model checkpoints are a
+            separate model repository.
+          </p>
+        </div>
+
+        <div class="glass wiki-card" style="margin-bottom: 18px">
+          <h3>Whole release into one root</h3>
+<pre><code>mkdir -p SyMTRS-v2 &amp;&amp; cd SyMTRS-v2
+
+for repo in \
+  safouaneelg/SyMTRS-v2 \
+  safouaneelg/SyMTRS-v2-depth \
+  safouaneelg/SyMTRS-v2-super_resolution \
+  baptiste-lucas/SyMTRS-v2-segmentation \
+  baptiste-lucas/SyMTRS-v2-translation \
+  baptiste-lucas/SyMTRS-v2-shadow_removal \
+  safouaneelg/SyMTRS-v2-views-train-a \
+  safouaneelg/SyMTRS-v2-views-eval-a \
+  baptiste-lucas/SyMTRS-v2-views-train-b \
+  baptiste-lucas/SyMTRS-v2-views-eval-b ; do
+  hf download "$repo" --repo-type dataset --local-dir .
+done
+
+cd ..
+hf download safouaneelg/SyMTRS-v2-models --repo-type model --local-dir models</code></pre>
+          <p style="margin-bottom: 0">
+            The result is <code>SyMTRS-v2/{metadata,tasks,views}</code> plus
+            <code>models/</code>. The four image shards are disjoint location ranges;
+            no image is duplicated.
+          </p>
+        </div>
+
+        <div class="wiki-grid">
+          <div class="glass wiki-card">
+            <h3>One task, without the rest of the images</h3>
+<pre><code>hf download safouaneelg/SyMTRS-v2-depth \
+  --repo-type dataset --local-dir SyMTRS-v2
+
+# the view shards that cover val and test
+hf download safouaneelg/SyMTRS-v2-views-eval-a \
+  --repo-type dataset --local-dir SyMTRS-v2
+hf download baptiste-lucas/SyMTRS-v2-views-eval-b \
+  --repo-type dataset --local-dir SyMTRS-v2</code></pre>
+          </div>
+          <div class="glass wiki-card">
+            <h3>What you should see</h3>
+            <table class="wiki-table">
+              <thead><tr><th>Part</th><th>Files</th><th>Size</th></tr></thead>
+              <tbody>
+                <tr><td>Images (4 shards)</td><td>280,000</td><td>822 GB</td></tr>
+                <tr><td>Catalog + tables</td><td>61</td><td>14 MB</td></tr>
+                <tr><td>Checkpoints</td><td>78</td><td>67 GB</td></tr>
+              </tbody>
+            </table>
+            <p style="margin-bottom: 0">
+              <code>find SyMTRS-v2/views -type f | wc -l</code> should print
+              <code>280000</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="wiki-callout">
+          <strong>Selective downloads.</strong> The <code>symtrs get</code> launcher is the
+          selective downloader once <code>symtrs-hub.json</code> and the JSONL.GZ table form
+          are published in the catalog. Until then the <code>hf download</code> commands
+          above are the supported path; the task tables currently ship as Parquet.
+        </div>
+      </section>
+
+      <section class="section" id="layout">
+        <div class="section-head">
+          <span class="eyebrow">02 · Layout</span>
+          <h2>What the release contains</h2>
+          <p>
+            The task-first tree is the release format. The loaders also accept the older
+            flat capture layout; the resolution semantics are identical.
+          </p>
+        </div>
+
+        <div class="wiki-grid">
+          <div class="glass wiki-card">
+            <h3>Task-first release</h3>
+<pre><code>SyMTRS-v2/
+├── metadata/
+│   ├── views.parquet
+│   ├── camera.json
+│   ├── classes.json
+│   └── legacy_paths.parquet
+├── tasks/&lt;task&gt;/&lt;split&gt;/&lt;configuration&gt;.parquet
+└── views/&lt;split&gt;/loc&lt;NNN&gt;/
+    rgb_day_2048_loc&lt;NNN&gt;_rot&lt;DDD&gt;deg_h&lt;HH&gt;_x&lt;X&gt;_y&lt;Y&gt;_z&lt;Z&gt;.png
+    rgb_day_{1024,512,256}_…  rgb_night_2048_…
+    rgb_noshadow_2048_…       seg_day_{2048,1024,512,256}_…
+    depth_day_{2048,1024,512,256}_….exr</code></pre>
+          </div>
+          <div class="glass wiki-card">
+            <h3>One view = 14 registered files</h3>
+            <p>
+              Every <code>views/&lt;split&gt;/loc&lt;NNN&gt;/</code> folder holds all 14
+              renditions of one view: day RGB at 2048/1024/512/256, night and
+              shadow-free RGB at 2048, semantic masks at 2048/1024/512/256, and depth
+              at 2048/1024/512/256. The files share the name from <code>loc</code>
+              onwards.
+            </p>
+            <ul>
+              <li><code>rgb_*.png</code>: 8-bit RGBA.</li>
+              <li><code>seg_*.png</code>: grey <code>class_id × 63</code>; 255 is ignore.</li>
+              <li><code>depth_*.exr</code>: one float32 channel in centimetres.</li>
+              <li>Camera: pinhole, 60° HFOV, <code>f = R / (2 tan 30°)</code>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="glass wiki-card" style="margin-top: 18px">
+          <h3>Resolution is a task axis</h3>
+          <table class="wiki-table">
+            <thead><tr><th><code>--resolution</code></th><th>Flat folder</th><th>View filename</th><th>Pixels</th></tr></thead>
+            <tbody>
+              <tr><td><code>2048</code></td><td>native</td><td><code>*_2048_*</code></td><td>2048</td></tr>
+              <tr><td><code>1024</code></td><td><code>_lr/x2</code></td><td><code>*_1024_*</code></td><td>1024</td></tr>
+              <tr><td><code>512</code></td><td><code>_lr/x4</code></td><td><code>*_512_*</code></td><td>512</td></tr>
+              <tr><td><code>256</code></td><td><code>_lr/x8</code></td><td><code>*_256_*</code></td><td>256</td></tr>
+            </tbody>
+          </table>
+          <p style="margin-bottom: 0">
+            Depth and segmentation read input and ground truth from the same level; nothing
+            upsamples. Super-resolution is the exception: its input is the lower level and
+            its target is native 2048.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" id="install">
+        <div class="section-head">
+          <span class="eyebrow">03 · Install</span>
+          <h2>Set up the code</h2>
+          <p>The package is the training, evaluation and download front-end.</p>
+        </div>
+
+        <div class="wiki-grid">
+          <div class="glass wiki-card">
+            <h3>Core install</h3>
+<pre><code>git clone https://github.com/safouaneelg/SyMTRS.git
+cd SyMTRS
+python -m venv .venv
+source .venv/bin/activate
+pip install -e '.[dev,timm,exr]'</code></pre>
+            <p style="margin-bottom: 0">
+              <code>exr</code> is needed to read the depth maps; <code>timm</code> is needed
+              by the MiDaS checkpoints. Use <code>.[launcher]</code> for the interactive
+              launcher and <code>.[hub]</code> for <code>symtrs get</code>.
+            </p>
+          </div>
+          <div class="glass wiki-card">
+            <h3>Task extras</h3>
+<pre><code>pip install -e '.[segformer]'   # SegFormer encoders
+pip install -e '.[adapt]'       # CycleGAN / pix2pix
+pip install -e '.[shadow]'      # shadow-removal networks
+pip install -e '.[da3]'         # Depth Anything 3
+pip install --no-deps depth-anything-3==0.1.1</code></pre>
+            <p style="margin-bottom: 0">
+              Keep <code>numpy==1.26.4</code> when adding the shadow or DA3 extras; the
+              upstream wheels otherwise pull numpy 2. See the repository README for the
+              per-task notes.
+            </p>
+          </div>
+        </div>
+
+        <div class="glass wiki-card" style="margin-top: 18px">
+          <h3>Check the dataset</h3>
+<pre><code>symtrs doctor --data-root SyMTRS-v2</code></pre>
+          <p style="margin-bottom: 0">
+            <code>doctor</code> reports the layout, pairing, depth units and which models
+            can build in this environment. It reads both the task-first and flat trees.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" id="api">
+        <div class="section-head">
+          <span class="eyebrow">04 · Python API</span>
+          <h2>Load a dataset or a checkpoint</h2>
+          <p>Everything the CLI does is reachable from Python.</p>
+        </div>
+
+        <div class="wiki-grid">
+          <div class="glass wiki-card">
+            <h3>Dataset loader</h3>
+<pre><code>from symtrs.data import dataloader
+
+loader = dataloader(
+    task="depth",          # depth | segmentation
+    root="SyMTRS-v2",
+    split="train",         # train | val | test
+    resolution=1024,       # 2048 | 1024 | 512 | 256
+    batch_size=8,
+    num_workers=8,
+)
+batch = next(iter(loader))</code></pre>
+            <p style="margin-bottom: 0">
+              Domain adaptation and shadow removal use folder staging rather than a tensor
+              dataset; the CLI handles that path.
+            </p>
+          </div>
+          <div class="glass wiki-card">
+            <h3>Model loader</h3>
+<pre><code>from symtrs.model import autoloader
+
+model = autoloader(
+    "models/depth/midas_dpt_hybrid/2048/weights/best.pt"
+)
+print(model.describe())
+
+pred = model.predict("scene.png")        # numpy array
+metrics = model.evaluate(split="test")   # uses the checkpoint's config
+model.to("cuda")</code></pre>
+            <p style="margin-bottom: 0">
+              <code>autoloader</code> rebuilds the architecture from the checkpoint's own
+              metadata: task, model, resolution and class count need no config file.
+            </p>
+          </div>
+        </div>
+
+        <div class="glass wiki-card" style="margin-top: 18px">
+          <h3>Train from Python</h3>
+<pre><code>model.train(**{"train.epochs": 20, "train.lr": 1e-5})
+model.save("runs/depth/again.pt", metrics={"rmse": 3.1})</code></pre>
+          <p style="margin-bottom: 0">
+            Overrides use the same dotted config paths as the CLI's <code>--set</code>, so a
+            run is the same whether it starts from YAML, flags or Python.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" id="train">
+        <div class="section-head">
+          <span class="eyebrow">05 · Reproduce</span>
+          <h2>Train and score the paper's runs</h2>
+          <p>
+            Each command below is one row of the benchmark grid. The config file carries the
+            protocol, schedule and memory posture; the flags override it.
+          </p>
+        </div>
+
+        <div class="glass wiki-card" style="margin-bottom: 18px">
+          <h3>One run per task</h3>
+<pre><code># Monocular depth, 2048
+symtrs train configs/depth/2048/midas_dpt_hybrid_2048.yaml \
+  --data-root SyMTRS-v2 --out-dir runs/depth/midas_dpt_hybrid_2048
+
+# Semantic segmentation, 2048
+symtrs train configs/segmentation/2048/segformer_b2_2048.yaml \
+  --data-root SyMTRS-v2 --out-dir runs/seg/segformer_b2_2048
+
+# Super-resolution, x4 (LR input 512, target 2048)
+symtrs train configs/superresolution/swinir_x4.yaml \
+  --data-root SyMTRS-v2 --out-dir runs/sr/swinir_x4
+
+# Shadow removal, 2048
+symtrs train configs/shadow_removal/restormer.yaml \
+  --data-root SyMTRS-v2 --out-dir runs/shadow/restormer
+
+# Day -> night translation
+symtrs train configs/domain_adapt/cyclegan_day2night.yaml \
+  --data-root SyMTRS-v2 --out-dir runs/da/cyclegan_day2night</code></pre>
+          <p style="margin-bottom: 0">
+            Configs cover 7 depth models × 4 resolutions, 6 segmentation models × 4,
+            4 super-resolution models × 4 scales, 4 shadow-removal models, and both
+            translation models in four directions.
+          </p>
+        </div>
+
+        <div class="wiki-grid">
+          <div class="glass wiki-card">
+            <h3>Score a checkpoint</h3>
+<pre><code>symtrs eval \
+  --checkpoint runs/depth/midas_dpt_hybrid_2048/weights/best.pt \
+  --data-root SyMTRS-v2 --eval-split test</code></pre>
+            <p style="margin-bottom: 0">
+              The checkpoint carries its task, model and resolution, so no config is
+              needed. <code>summary.json</code> and <code>metrics.csv</code> sit beside
+              <code>weights/</code>.
+            </p>
+          </div>
+          <div class="glass wiki-card">
+            <h3>The whole grid</h3>
+<pre><code>symtrs sweep --task depth --data-root SyMTRS-v2 \
+  --out-dir runs/sweep
+symtrs sweep --task depth --data-root SyMTRS-v2 \
+  --out-dir runs/sweep --execute --jobs 1</code></pre>
+            <p style="margin-bottom: 0">
+              <code>sweep</code> writes the plan first; <code>--execute</code> runs it.
+              Use one job per GPU.
+            </p>
+          </div>
+        </div>
+
+        <div class="wiki-callout">
+          <strong>Reproducibility notes.</strong> Each run writes the full resolved config,
+          the seed, the checkpoint and the metrics. Depth models declare a protocol
+          (<code>metric</code>, or <code>relative</code> with scale/scale-and-shift
+          alignment); the checkpoint records it, so a score is not ambiguous. The paper's
+          numbers are test-split scores with the validation-selected checkpoint.
+        </div>
+      </section>
+
+      <section class="section" id="models">
+        <div class="section-head">
+          <span class="eyebrow">06 · Models</span>
+          <h2>Use the released checkpoints</h2>
+          <p>
+            The model repository holds 78 validation-selected checkpoints: every model and
+            resolution in the paper, plus the translation generators and the night-depth
+            adaptation arms.
+          </p>
+        </div>
+
+        <div class="wiki-grid">
+          <div class="glass wiki-card">
+            <h3>Download and inspect</h3>
+<pre><code>hf download safouaneelg/SyMTRS-v2-models \
+  --repo-type model --local-dir models
+
+symtrs inspect \
+  models/depth/midas_dpt_hybrid/2048/weights/best.pt</code></pre>
+          </div>
+          <div class="glass wiki-card">
+            <h3>Score with released weights</h3>
+<pre><code>symtrs eval \
+  --checkpoint models/depth/midas_dpt_hybrid/2048/weights/best.pt \
+  --data-root SyMTRS-v2 --eval-split test</code></pre>
+            <p style="margin-bottom: 0">
+              The model card lists every checkpoint, its resolution and the paper's test
+              metric: <a href="https://huggingface.co/safouaneelg/SyMTRS-v2-models" target="_blank" rel="noopener noreferrer">SyMTRS-v2-models</a>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="repos">
+        <div class="section-head">
+          <span class="eyebrow">07 · Repositories</span>
+          <h2>Where each piece lives</h2>
+          <p>All dataset repositories are public and tagged <code>v1.0</code>.</p>
+        </div>
+
+        <div class="glass wiki-card">
+          <table class="wiki-table">
+            <thead><tr><th>Repository</th><th>Contents</th><th>Files</th></tr></thead>
+            <tbody>
+              <tr><td><a href="https://huggingface.co/datasets/safouaneelg/SyMTRS-v2">safouaneelg/SyMTRS-v2</a></td><td>card, metadata, tools</td><td>9</td></tr>
+              <tr><td><a href="https://huggingface.co/datasets/safouaneelg/SyMTRS-v2-depth">safouaneelg/SyMTRS-v2-depth</a></td><td>depth tables</td><td>14</td></tr>
+              <tr><td><a href="https://huggingface.co/datasets/safouaneelg/SyMTRS-v2-super_resolution">safouaneelg/SyMTRS-v2-super_resolution</a></td><td>super-resolution tables</td><td>11</td></tr>
+              <tr><td><a href="https://huggingface.co/datasets/baptiste-lucas/SyMTRS-v2-segmentation">baptiste-lucas/SyMTRS-v2-segmentation</a></td><td>segmentation tables</td><td>14</td></tr>
+              <tr><td><a href="https://huggingface.co/datasets/baptiste-lucas/SyMTRS-v2-translation">baptiste-lucas/SyMTRS-v2-translation</a></td><td>translation tables</td><td>8</td></tr>
+              <tr><td><a href="https://huggingface.co/datasets/baptiste-lucas/SyMTRS-v2-shadow_removal">baptiste-lucas/SyMTRS-v2-shadow_removal</a></td><td>shadow-removal tables</td><td>5</td></tr>
+              <tr><td><a href="https://huggingface.co/datasets/safouaneelg/SyMTRS-v2-views-train-a">safouaneelg/SyMTRS-v2-views-train-a</a></td><td>train loc000–174</td><td>98,000</td></tr>
+              <tr><td><a href="https://huggingface.co/datasets/safouaneelg/SyMTRS-v2-views-eval-a">safouaneelg/SyMTRS-v2-views-eval-a</a></td><td>val 350–386, test 425–461</td><td>41,440</td></tr>
+              <tr><td><a href="https://huggingface.co/datasets/baptiste-lucas/SyMTRS-v2-views-train-b">baptiste-lucas/SyMTRS-v2-views-train-b</a></td><td>train loc175–349</td><td>98,000</td></tr>
+              <tr><td><a href="https://huggingface.co/datasets/baptiste-lucas/SyMTRS-v2-views-eval-b">baptiste-lucas/SyMTRS-v2-views-eval-b</a></td><td>val 387–424, test 462–499</td><td>42,560</td></tr>
+              <tr><td><a href="https://huggingface.co/safouaneelg/SyMTRS-v2-models">safouaneelg/SyMTRS-v2-models</a></td><td>78 checkpoints</td><td>78</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="wiki-callout">
+          <strong>Archived original.</strong> The first release,
+          <a href="https://huggingface.co/datasets/safouaneelg/SyMTRS">safouaneelg/SyMTRS</a>,
+          is archived. Use <code>SyMTRS-v2</code> above.
+        </div>
+      </section>
+
+      <section class="section" id="notes">
+        <div class="section-head">
+          <span class="eyebrow">08 · Notes</span>
+          <h2>Things that save an afternoon</h2>
+        </div>
+        <div class="wiki-grid">
+          <div class="glass wiki-card">
+            <h3>Parquet now, JSONL for the launcher</h3>
+            <p style="margin-bottom: 0">
+              The task tables are Parquet. The <code>symtrs get</code> launcher reads a
+              JSONL.GZ form generated from them; that catalog is the next publication
+              step. Training and evaluation read the Parquet-backed tree directly.
+            </p>
+          </div>
+          <div class="glass wiki-card">
+            <h3>Both layouts are supported</h3>
+            <p style="margin-bottom: 0">
+              The loaders accept the task-first <code>views/&lt;split&gt;/loc&lt;NNN&gt;/</code>
+              tree and the older flat <code>&lt;split&gt;/rgb_day/</code> capture tree. The
+              resolution mapping is identical; a missing level is an error, never a silent
+              fallback.
+            </p>
+          </div>
+          <div class="glass wiki-card">
+            <h3>Depth units</h3>
+            <p style="margin-bottom: 0">
+              The EXRs store centimetres; <code>data.depth_scale: 0.01</code> converts to
+              metres. <code>symtrs doctor</code> checks the first file it finds.
+            </p>
+          </div>
+          <div class="glass wiki-card">
+            <h3>Camera</h3>
+            <p style="margin-bottom: 0">
+              Pinhole, 60° horizontal FOV, principal point at the image centre, focal
+              length <code>R / (2 tan 30°)</code>. A capture with another FOV must set
+              <code>data.camera_hfov_deg</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="citation">
+        <div class="section-head">
+          <span class="eyebrow">09 · Citation</span>
+          <h2>If SyMTRS helps your work, cite it</h2>
+        </div>
+        <div class="glass wiki-card">
+<pre><code>@misc{elghazoualisymtrs,
+      title={SyMTRS: Benchmark Multi-Task Synthetic Dataset for Depth, Domain Adaptation and Super-Resolution in Aerial Imagery},
+      author={Safouane El Ghazouali and Baptiste Lucas and Nicola Venturi and Michael Rueegsegger and Umberto Michelucci},
+      year={2026},
+      eprint={2604.21801},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2604.21801},
+}</code></pre>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div>
+            <strong>SyMTRS</strong>
+            <span>Synthetic Multi-Task Remote Sensing Dataset</span>
+          </div>
+        </div>
+        <div class="footer-logos">
+          <img src="https://images.squarespace-cdn.com/content/v1/65586a28d0d9246e85df8d8b/4a692f5d-c41c-4a69-9d03-2d01d21a5f8b/logo_combined.png" alt="TOELT" loading="lazy" />
+          <img src="https://upload.wikimedia.org/wikipedia/commons/a/a4/HSLU_Logo_DE_Schwarz_rgb.png" alt="HSLU" loading="lazy" />
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Logo_der_Schweizerischen_Eidgenossenschaft.svg/1280px-Logo_der_Schweizerischen_Eidgenossenschaft.svg.png" alt="armasuisse" loading="lazy" />
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Built by Safouane El Ghazouali, Baptiste Lucas, Nicola Venturi, Michael Rueegsegger and Umberto Michelucci.</p>
+        <p>© 2026 TOELT LLC · HSLU · Swiss Smart Factory · armasuisse S+T · Apache-2.0</p>
+        <p>
+          <a href="./index.html">Main page</a>
+          · <a href="https://github.com/safouaneelg/SyMTRS" target="_blank" rel="noopener noreferrer">source</a>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

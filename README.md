@@ -10,7 +10,14 @@ the five tasks on that data, from one command or one Python call.
 [![Dataset](https://img.shields.io/badge/dataset-SyMTRS--v2-ffd21e.svg)](https://huggingface.co/datasets/safouaneelg/SyMTRS-v2)
 [![Models](https://img.shields.io/badge/models-SyMTRS--v2-ffd21e.svg)](https://huggingface.co/safouaneelg/SyMTRS-v2-models)
 [![Project page](https://img.shields.io/badge/project-page-1f6feb.svg)](https://safouaneelg.github.io/SyMTRS/)
+[![Wiki](https://img.shields.io/badge/wiki-SyMTRS-1f6feb.svg)](https://safouaneelg.github.io/SyMTRS/wiki.html)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
+**Documentation:** [Wiki SyMTRS](https://safouaneelg.github.io/SyMTRS/wiki.html) has the
+full download loop, the Python API and the reproduction recipes for all five tasks.
+Published artifacts: [dataset](https://huggingface.co/datasets/safouaneelg/SyMTRS-v2) ·
+[models](https://huggingface.co/safouaneelg/SyMTRS-v2-models) ·
+[paper](https://arxiv.org/abs/2604.21801).
 
 ![The same scene as RGB, night, shadow-free, metric depth and semantics](docs/assets/media/hero.gif)
 
@@ -52,10 +59,36 @@ still one logical tree (`views/<split>/loc<NNN>/`); downloading the four shards 
 root reproduces it:
 
 ```sh
-hf download safouaneelg/SyMTRS-v2 --repo-type dataset --local-dir SyMTRS-v2
-hf download safouaneelg/SyMTRS-v2-views-train-a --repo-type dataset --local-dir SyMTRS-v2
-# … the remaining task and views repositories, see docs/hub.md
+mkdir -p SyMTRS-v2 && cd SyMTRS-v2
+for repo in \
+  safouaneelg/SyMTRS-v2 \
+  safouaneelg/SyMTRS-v2-depth \
+  safouaneelg/SyMTRS-v2-super_resolution \
+  baptiste-lucas/SyMTRS-v2-segmentation \
+  baptiste-lucas/SyMTRS-v2-translation \
+  baptiste-lucas/SyMTRS-v2-shadow_removal \
+  safouaneelg/SyMTRS-v2-views-train-a \
+  safouaneelg/SyMTRS-v2-views-eval-a \
+  baptiste-lucas/SyMTRS-v2-views-train-b \
+  baptiste-lucas/SyMTRS-v2-views-eval-b ; do
+  hf download "$repo" --repo-type dataset --local-dir .
+done
+cd ..
+hf download safouaneelg/SyMTRS-v2-models --repo-type model --local-dir models
 ```
+
+One run to start, once the package is installed:
+
+```sh
+symtrs train configs/depth/2048/midas_dpt_hybrid_2048.yaml \
+  --data-root SyMTRS-v2 --out-dir runs/depth/midas_dpt_hybrid_2048
+```
+
+The full command set, the Python API and the per-task reproduction recipes are in the
+[Wiki SyMTRS](https://safouaneelg.github.io/SyMTRS/wiki.html).
+
+> The `symtrs get` catalog form (`symtrs-hub.json` plus JSONL.GZ tables) is the remaining
+> publication step; until it lands, use the `hf download` commands above.
 
 ## Five tasks, one capture
 
