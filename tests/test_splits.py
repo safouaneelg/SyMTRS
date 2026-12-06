@@ -73,6 +73,27 @@ def test_resolve_split_dirs_points_at_real_directories(layout: Path, resolution:
         assert directories.path_for("day") == directories.day
 
 
+def test_view_organized_layout_resolves_role_files_and_resolutions(tmp_path: Path):
+    root = tmp_path / "view_tree"
+    view = root / "views" / "train" / "loc000"
+    view.mkdir(parents=True)
+    key = "loc000_rot103deg_h01_x-049013_y+035369_z+012230"
+    day = view / f"rgb_day_512_{key}.png"
+    depth = view / f"depth_day_512_{key}.exr"
+    semantic = view / f"seg_day_512_{key}.png"
+    for path in (day, depth, semantic):
+        path.touch()
+
+    directories = resolve_split_dirs(str(root), "train", 512)
+    assert directories.view_root == root / "views" / "train"
+    assert directories.files_for("day") == [day]
+    assert directories.files_for("depth") == [depth]
+    assert directories.files_for("semantic") == [semantic]
+    assert directories.filename_prefix("day") == "rgb_day_512_"
+    assert available_resolutions(str(root), "train") == (512,)
+    assert "day=ok" in describe_layout(str(root))
+
+
 def test_night_is_none_below_native(layout: Path):
     assert resolve_split_dirs(str(layout), "train", 1024).night is None
     assert resolve_split_dirs(str(layout), "train", 2048).night is not None
@@ -84,7 +105,8 @@ def test_missing_directory_error_names_the_path_and_the_fix(tmp_path: Path):
     directories = resolve_split_dirs(str(root), "train", 1024)
     with pytest.raises(MissingDirectoryError) as info:
         directories.path_for("depth")
-    message = str(info.value)
+    # Normalise separators: on Windows the path in the message reads depth_lr\x2.
+    message = str(info.value).replace("\\", "/")
     assert "depth_lr/x2" in message
     # The hint has to name a command that runs. `symtrs inspect --root` was here, and
     # `inspect` takes a positional checkpoint, so the flag was rejected - on the message a
@@ -98,10 +120,11 @@ def test_missing_root_is_reported_not_created(tmp_path: Path):
         resolve_split_dirs(str(tmp_path / "nowhere"), "train", 2048)
 
 
-def test_unknown_split_name():
+def test_unknown_split_name(tmp_path: Path):
     with pytest.raises(ValueError, match="unknown split"):
         # Even with a root that exists, a bad split name must not silently resolve.
-        resolve_split_dirs("/tmp", "training", 2048)
+        # (tmp_path, not "/tmp": the latter does not exist on Windows.)
+        resolve_split_dirs(str(tmp_path), "training", 2048)
 
 
 def test_available_resolutions_reports_what_is_there(layout: Path, partial_layout: Path):
@@ -125,3 +148,14 @@ def test_describe_layout_marks_each_role(layout: Path, partial_layout: Path):
 def test_describe_layout_on_a_root_with_nothing(tmp_path: Path):
     text = describe_layout(str(tmp_path / "absent"))
     assert "MISSING" in text
+
+
+def test_the_validation_subset_is_spread_over_the_split_not_its_head():
+    """The val files are sorted by location, so the first N would be a few scenes only."""
+    from symtrs.data.splits import spread_indices
+
+    assert spread_indices(3000, 0) == list(range(3000))
+    assert spread_indices(10, 50) == list(range(10))
+    picked = spread_indices(3000, 300)
+    assert len(picked) == 300 == len(set(picked))
+    assert picked[0] == 0 and picked[-1] >= 2990, "must reach the end of the split"
