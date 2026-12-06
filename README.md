@@ -1,4 +1,10 @@
 # SyMTRS
+
+> **SyMTRS-v2 is published.** [Dataset](https://huggingface.co/datasets/safouaneelg/SyMTRS-v2) ·
+> [Models](https://huggingface.co/safouaneelg/SyMTRS-v2-models) ·
+> [Wiki SyMTRS](https://safouaneelg.github.io/SyMTRS/wiki.html) ·
+> [Project page](https://safouaneelg.github.io/SyMTRS/)
+
 SyMTRS is high-fidelity simulation pipeline (Unreal Engine 5), built on top of the MatrixCity project ([ArXiv](https://arxiv.org/abs/2309.16553)), enabling photorealistic urban scenes with precise control over geometry, lighting, and sensor parameters. It is Multi-modal, perfectly aligned data and high-resolution RGB aerial images (2048×2048).
 
 [matrixcity.webm](https://github.com/user-attachments/assets/bd63b74d-fca5-452b-8f19-554341188614)
