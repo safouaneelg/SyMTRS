@@ -843,6 +843,17 @@ Use the separate guide in [pytorch-CycleGAN-and-pix2pix/README.md](pytorch-Cycle
 
 The `symtrs` domain adaptation task above wraps this code rather than reimplementing it.
 
+## Contributors
+
+SyMTRS is built and maintained by **Safouane El Ghazouali**, **Baptiste Lucas**,
+**Nicola Venturi**, **Michael Rueegsegger** and **Umberto Michelucci**.
+
+The Hugging Face release is split across the authors' accounts: Baptiste Lucas maintains
+the segmentation, translation and shadow-removal table projects and two image shards under
+[`baptiste-lucas/…`](https://huggingface.co/baptiste-lucas); the catalog, the other image
+shards and the model project are under
+[`safouaneelg/…`](https://huggingface.co/safouaneelg).
+
 ## Citation
 If you use our dataset please cite the paper:
 
