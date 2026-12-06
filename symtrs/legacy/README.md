@@ -56,6 +56,11 @@ changed.
    it was ~20 of each epoch's ~67 min. `--val_subset N` scores the same N evenly spaced images
    every epoch (`symtrs.data.splits.spread_indices`); 0 keeps the whole split. The test pass
    reads its own loader and is never subsampled.
+6. **The trainer reads the view-organized release** (`train.py`, `dataloader/utils.py`,
+   `dataloader/superres_dataset.py`). `--view_layout` lists `views/<split>/loc*/`
+   recursively and selects the LR and HR families by the `rgb_day_<R>_` / `rgb_day_2048_`
+   prefix; `symtrs` passes the flag when the dataset root has `views/<split>`. The legacy
+   flat `--lr_root` / `--hr_root` path is unchanged.
 
 Smaller companion edits in `train.py`: SwinIR is built with `img_size` = the training crop
 (`swinir_img_size`) instead of the whole LR frame. Its shifted-window attention masks are

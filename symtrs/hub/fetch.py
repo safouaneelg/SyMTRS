@@ -24,7 +24,7 @@ from symtrs.hub.manifest import Repo, safe_relative_path
 
 #: Where `symtrs get` looks when no --repo, --mirror or --manifest is given. Changing it is
 #: a release decision, not a user preference.
-DEFAULT_REPO = "safouaneelg/SyMTRS"
+DEFAULT_REPO = "safouaneelg/SyMTRS-v2"
 DEFAULT_REVISION = "main"
 MANIFEST_NAME = "symtrs-hub.json"
 

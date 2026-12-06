@@ -19,24 +19,26 @@ from typing import Dict
 #: separate download from the data documentation.
 CATALOG_REPO_KEY = "metadata"
 
-#: Placeholders. Change these in the manifest, not in code, once the projects are pushed.
+#: Defaults for the published release. The real multi-shard map (four views projects, one
+#: table project per task, one models project) lives in `symtrs-hub.json`; this map is what
+#: the tests and the docs use when they need a stable key -> repo pair.
 PLACEHOLDER_REPOS: Dict[str, Dict[str, str]] = {
-    "metadata": {"repo": "safouaneelg/SyMTRS-metadata", "type": "dataset"},
-    "views": {"repo": "safouaneelg/SyMTRS-views", "type": "dataset"},
-    "depth": {"repo": "safouaneelg/SyMTRS-depth", "type": "dataset"},
-    "sr": {"repo": "safouaneelg/SyMTRS-sr", "type": "dataset"},
-    "segmentation": {"repo": "safouaneelg/SyMTRS-segmentation", "type": "dataset"},
-    "night_translation": {"repo": "safouaneelg/SyMTRS-night_translation", "type": "dataset"},
-    "shadow_removal": {"repo": "safouaneelg/SyMTRS-shadow_removal", "type": "dataset"},
-    "models-depth": {"repo": "safouaneelg/SyMTRS-models-depth", "type": "model"},
-    "models-sr": {"repo": "safouaneelg/SyMTRS-models-sr", "type": "model"},
-    "models-segmentation": {"repo": "safouaneelg/SyMTRS-models-segmentation", "type": "model"},
+    "metadata": {"repo": "safouaneelg/SyMTRS-v2", "type": "dataset"},
+    "views": {"repo": "safouaneelg/SyMTRS-v2-views-train-a", "type": "dataset"},
+    "depth": {"repo": "safouaneelg/SyMTRS-v2-depth", "type": "dataset"},
+    "sr": {"repo": "safouaneelg/SyMTRS-v2-super_resolution", "type": "dataset"},
+    "segmentation": {"repo": "baptiste-lucas/SyMTRS-v2-segmentation", "type": "dataset"},
+    "night_translation": {"repo": "baptiste-lucas/SyMTRS-v2-translation", "type": "dataset"},
+    "shadow_removal": {"repo": "baptiste-lucas/SyMTRS-v2-shadow_removal", "type": "dataset"},
+    "models-depth": {"repo": "safouaneelg/SyMTRS-v2-models", "type": "model"},
+    "models-sr": {"repo": "safouaneelg/SyMTRS-v2-models", "type": "model"},
+    "models-segmentation": {"repo": "safouaneelg/SyMTRS-v2-models", "type": "model"},
     "models-night_translation": {
-        "repo": "safouaneelg/SyMTRS-models-night_translation",
+        "repo": "safouaneelg/SyMTRS-v2-models",
         "type": "model",
     },
     "models-shadow_removal": {
-        "repo": "safouaneelg/SyMTRS-models-shadow_removal",
+        "repo": "safouaneelg/SyMTRS-v2-models",
         "type": "model",
     },
 }

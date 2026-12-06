@@ -28,12 +28,13 @@ aerial dataset benchmark with five tasks.
 without a terminal): it reads the release's catalog, lets a user select task groups, splits
 and model checkpoints, prices the selection, and downloads only the union of the files those
 choices need. The release is **several HF projects** - the catalog plus metadata in
-`SyMTRS-metadata`, the images once in `SyMTRS-views`, one table repo per task vertical, and
-one model repo per vertical; `docs/hub.md` is the contract and `symtrs/hub/repos.py` holds
-the placeholder URLs. Selecting a dataset vertical pulls `metadata` by default (a table
-without the camera/class metadata cannot be interpreted); the view project is pulled
-transitively by the task tables. It copies each published file to its published path and never
-re-shapes the dataset: the release format is the maintainer's, and a download is a copy.
+`SyMTRS-v2`, the images once across four disjoint location shards (`SyMTRS-v2-views-*`),
+one table repo per task vertical, and one model repo (`SyMTRS-v2-models`); `docs/hub.md` is
+the contract and `symtrs/hub/repos.py` holds the default catalog. Selecting a dataset
+vertical pulls `metadata` by default (a table without the camera/class metadata cannot be
+interpreted); the view shards are pulled transitively by the task tables. It copies each
+published file to its published path and never re-shapes the dataset: the release format is
+the maintainer's, and a download is a copy.
 
 Two of the five are not trained by this package at all and are driven as subprocesses (shadow
 removal is a third case, below):
@@ -454,7 +455,8 @@ import `symtrs.data.naming`, not to parse names a second time.
 - **The launcher copies a release; it does not format one.** `symtrs get` writes every
   downloaded file at the repo-relative path the manifest/table names, and nothing else -
   no renames, no symlink farm, no "converted" tree. The dataset format is the maintainer's
-  (the current release is the flat `<split>/rgb_day` tree; a future one may be task-first),
+  (the current release is task-first, `views/<split>/loc<NNN>/`; the loaders also accept
+  the flat `<split>/rgb_day` capture tree),
   and the loader reads whatever was published. A group is recorded in
   `.symtrs/install.json` only when every file its table lists is present at the advertised
   size - a partial download is visible, not claimed.
